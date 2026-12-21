@@ -1,0 +1,25 @@
+# 评论区置顶回复模板（发完 X Article 后贴在评论区）
+
+> ⚠️ 发布前请将 `<YOUR_GITHUB_REPO_URL>` 替换为你实际上传的 GitHub 仓库地址。
+
+## 日文版（主推）
+```text
+厳密版 PDF（日・中・英の3言語版・TikZベクター図解・練習問題の完全解答つき）と LaTeX ソースは、こちらの GitHub に置きました。
+授業や勉強会での印刷・改変もご自由にどうぞ（誤りを見つけたらぜひリプライで教えてください！）。
+
+GitHub：<YOUR_GITHUB_REPO_URL>
+```
+
+## 中文版
+```text
+完整严谨版 PDF（中日英三版、纯矢量 TikZ 图、完整定义/证明与习题解答）和全部 LaTeX 源码放在这个 GitHub 仓库里了，欢迎自取打印或纠错：
+
+GitHub：<YOUR_GITHUB_REPO_URL>
+```
+
+## 英文版
+```text
+For the rigorous monograph PDFs (EN / JA / ZH, with formal definitions, proofs, pure-vector TikZ diagrams, and full exercise solutions) plus the full LaTeX source:
+
+GitHub: <YOUR_GITHUB_REPO_URL>
+```

@@ -1,0 +1,367 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,margin=21mm,headsep=10pt]{geometry}
+\usepackage{xeCJK}
+\setCJKmainfont[BoldFont=Meiryo Bold]{Meiryo}
+\setCJKsansfont[BoldFont=Meiryo Bold]{Meiryo}
+\setCJKmonofont{Meiryo}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage[hidelinks,colorlinks=true,linkcolor=ink,urlcolor=ink,citecolor=ink]{hyperref}
+
+\linespread{1.22}
+\definecolor{ink}{RGB}{24,65,99}
+\definecolor{accent}{RGB}{172,44,36}
+\definecolor{paperbg}{RGB}{249,248,244}
+\definecolor{muted}{RGB}{92,96,102}
+
+\theoremstyle{definition}
+\newtheorem{definition}{定義}[section]
+\newtheorem{example}[definition]{例}
+\newtheorem{exercise}[definition]{演習}
+\theoremstyle{plain}
+\newtheorem{proposition}[definition]{命題}
+\theoremstyle{remark}
+\newtheorem{remark}[definition]{注意}
+
+\renewcommand{\proofname}{証明}
+\renewcommand{\contentsname}{目次}
+\renewcommand{\figurename}{図}
+\renewcommand{\tablename}{表}
+
+\newtcolorbox{bridgebox}[1]{
+  colback=paperbg,
+  colframe=ink,
+  boxrule=0.6pt,
+  leftrule=2.6pt,
+  arc=2pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt,
+  fonttitle=\bfseries\small\color{white},
+  title={#1}
+}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\rank}{\operatorname{rank}}
+
+\newcommand{\atgB}{b}
+\newcommand{\atgR}{r}
+\newcommand{\atgZ}{z}
+
+\title{\vspace{-8mm}\textbf{\Large 大学1年生から手計算でわかる「算術テンソル幾何（ATG）」}\\[4pt]
+\large 定義・命題・証明つき入門ノート（全6章）}
+\author{Hoshi（\texttt{@YamiHoshi\_x}）}
+\date{2026年12月21日 \;\textperiodcentered\; 日本語版 v1.0}
+
+\begin{document}
+\maketitle
+\vspace{-4mm}
+
+\begin{abstract}
+\noindent
+本稿は、OpenAI のプレプリント \emph{Arithmetic tensor geometry}（フォルダ \texttt{Arithmetic-tensor-}\allowbreak\texttt{geometry-December-11-2026}、内部日付 December~9,~2026、固定コミット \texttt{2c4c41bc}）の基本定義を、\textbf{単発のパズル集ではなく一本の流れとして}理解するための入門ノートである。「入力（テンソル）」から出発し、「切り方とランク」「平面への配置」「凸包の半周長」「複素数基底変換（DFT）と2種類の誤差つき下界」「検証範囲の境界と演習」までを6章で順に積み上げる。すべての有限計算・ランク・複素 DFT 等価性は本稿内で証明し、未査読プレプリント由来の主張は明確に区別して記した。
+\end{abstract}
+
+\tableofcontents
+\vspace{4mm}
+
+% ============================================================
+\section{まず「入力」を見る：多軸の数表（テンソル）}
+
+\noindent\textbf{問い（Hook）.} 2人じゃんけんで「あいこ」になる確率は $1/3$。3人に増やすと減りそうに感じるが、実は\textbf{ぴったり $1/3$ のまま}であり、4人に増やすと逆に \textbf{$13/27 \approx 48.1\%$} まで跳ね上がる。
+
+\begin{proposition}[$n$人じゃんけんのあいこ確率]
+$n \ge 2$ 人が独立・一様に $\{0,1,2\}$（グー・チョキ・パー）から1つ選ぶとき、「全員同じ手」または「3種すべてが出現」する事象をあいこと呼ぶ。あいこの総数 $T(n)$ と確率 $P_{\mathrm{tie}}(n)$ は次で与えられる。
+\[
+  T(n) = 3^n - 3\cdot 2^n + 6, \qquad
+  P_{\mathrm{tie}}(n) = 1 - 3\!\left(\frac{2}{3}\right)^n + 6\!\left(\frac{1}{3}\right)^n \xrightarrow{n\to\infty} 1.
+\]
+\end{proposition}
+\begin{proof}
+全事象は $3^n$ 通り。あいこに\emph{ならない}のは「ちょうど2種類の手だけが出た」場合である。2種類の選び方が $\binom{3}{2}=3$ 通り、それぞれに対して $n$ 人へ割り当てる方法は $2^n$ 通りあり、そこから1種類のみとなる定数配置2通りを除くので、非あいこは $3(2^n-2)$ 通り。したがって $T(n)=3^n-3\cdot 2^n+6$ であり、$3^n$ で割れば $P_{\mathrm{tie}}(n)$ を得る。
+\end{proof}
+
+代入すると $P_{\mathrm{tie}}(2)=3/9=1/3$、$P_{\mathrm{tie}}(3)=9/27=1/3$、$P_{\mathrm{tie}}(4)=39/81\approx 48.15\%$、$P_{\mathrm{tie}}(5)=153/243\approx 62.96\%$ となる。
+
+\begin{proposition}[3人の場合の合同式表示]
+グー＝$0$、チョキ＝$1$、パー＝$2$ と置くと、$(i,j,k)\in\{0,1,2\}^3$ が3人じゃんけんのあいこであるための必要十分条件は $i+j+k\equiv 0 \pmod{3}$ である。
+\end{proposition}
+\begin{proof}
+$i=j=k$ なら $3i\equiv 0\pmod 3$（3通り）。$\{i,j,k\}=\{0,1,2\}$ なら $0+1+2=3\equiv 0\pmod 3$（6通り）。逆に非あいこでは同じ手 $a$ が2人と別の手 $b\ne a$ が1人なので $2a+b\equiv b-a\not\equiv 0\pmod 3$ となる。
+\end{proof}
+
+$i+j+k\equiv 0\pmod 3$ のとき $1$、それ以外を $0$ と置くことで3階テンソル $T_{\mathrm{tie},3}\in \C^3\otimes\C^3\otimes\C^3$ が定まる。$C$ の手 $k$ で切ると3枚の $3\times 3$ 置換行列が現れる（図~\ref{fig:ja-rps}）。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.85, font=\small]
+  \foreach \k/\xoff/\clbl in {0/0/{$C=0$（グ）}, 1/4.3/{$C=1$（チ）}, 2/8.6/{$C=2$（パ）}} {
+    \node[font=\bfseries\small, color=ink] at (\xoff+1.2, 2.75) {\clbl};
+    \foreach \idx/\hl in {0/グ,1/チ,2/パ} {
+      \node[color=muted,font=\scriptsize] at (\xoff+0.4+\idx*0.8, 2.25) {\hl};
+      \ifnum\k=0
+        \node[color=muted,font=\scriptsize] at (\xoff-0.28, 1.7-\idx*0.72) {\hl};
+      \fi
+    }
+    \draw[thick, color=ink] (\xoff+0.1, 2.02) -- (\xoff-0.02, 2.02) -- (\xoff-0.02, -0.02) -- (\xoff+0.1, -0.02);
+    \draw[thick, color=ink] (\xoff+2.3, 2.02) -- (\xoff+2.42, 2.02) -- (\xoff+2.42, -0.02) -- (\xoff+2.3, -0.02);
+  }
+  \foreach \i/\j/\t in {0/0/b,0/1/z,0/2/z,1/0/z,1/1/z,1/2/r,2/0/z,2/1/r,2/2/z} {
+    \pgfmathsetmacro{\px}{0.4+\j*0.8} \pgfmathsetmacro{\py}{1.7-\i*0.72}
+    \ifx\t\atgB \draw[thick,ink] (\px,\py) circle (0.24); \node[ink,font=\bfseries] at (\px,\py) {1}; \fi
+    \ifx\t\atgR \draw[thick,accent] (\px,\py) circle (0.24); \node[accent,font=\bfseries] at (\px,\py) {1}; \fi
+    \ifx\t\atgZ \node[gray!65] at (\px,\py) {0}; \fi
+  }
+  \foreach \i/\j/\t in {0/0/z,0/1/z,0/2/r,1/0/z,1/1/b,1/2/z,2/0/r,2/1/z,2/2/z} {
+    \pgfmathsetmacro{\px}{4.3+0.4+\j*0.8} \pgfmathsetmacro{\py}{1.7-\i*0.72}
+    \ifx\t\atgB \draw[thick,ink] (\px,\py) circle (0.24); \node[ink,font=\bfseries] at (\px,\py) {1}; \fi
+    \ifx\t\atgR \draw[thick,accent] (\px,\py) circle (0.24); \node[accent,font=\bfseries] at (\px,\py) {1}; \fi
+    \ifx\t\atgZ \node[gray!65] at (\px,\py) {0}; \fi
+  }
+  \foreach \i/\j/\t in {0/0/z,0/1/r,0/2/z,1/0/r,1/1/z,1/2/z,2/0/z,2/1/z,2/2/b} {
+    \pgfmathsetmacro{\px}{8.6+0.4+\j*0.8} \pgfmathsetmacro{\py}{1.7-\i*0.72}
+    \ifx\t\atgB \draw[thick,ink] (\px,\py) circle (0.24); \node[ink,font=\bfseries] at (\px,\py) {1}; \fi
+    \ifx\t\atgR \draw[thick,accent] (\px,\py) circle (0.24); \node[accent,font=\bfseries] at (\px,\py) {1}; \fi
+    \ifx\t\atgZ \node[gray!65] at (\px,\py) {0}; \fi
+  }
+  \draw[thick,ink] (-0.1,-0.65) circle (0.14); \node[right,font=\footnotesize] at (0.1,-0.65) {全員同じ：$i=j=k$（3通り）};
+  \draw[thick,accent] (5.8,-0.65) circle (0.14); \node[right,font=\footnotesize,accent] at (6.0,-0.65) {3種バラバラ：$\{i,j,k\}=\{0,1,2\}$（6通り）};
+\end{tikzpicture}
+\caption{3人じゃんけんのあいこテンソル $T_{\mathrm{tie},3}$ を $C$ の手で切った3枚の表。各表は置換行列。}
+\label{fig:ja-rps}
+\end{figure}
+
+\begin{bridgebox}{ATG の理解とのつながり（\texttt{main.tex}, L167--173）}
+2人なら通常の行列だが、3人になると軸が増えて $3\times 3\times 3$ のテンソルになる。ATG では平面上の有限集合 $S$ の各点に有限次元ベクトル空間（標準基底つき）を置く。「誰と誰がどう関係するか」という入力そのものが、テンソルになる。
+\end{bridgebox}
+
+% ============================================================
+\section{情報量と切り方：ランクは「半分」にも「4倍」にもなる}
+
+\noindent\textbf{問い（Hook）.} 出せる組み合わせが2倍に増えたのにランクは半分になる。逆に、全く同じ4つの「1」を持つテンソルでも、分け方を変えるだけで行列ランクは \textbf{1 から 4} に変わる。
+
+\begin{example}[赤と青の札：組み合わせ倍増でランク半減]
+$A,B,C$ が赤（$0$）か青（$1$）を1枚ずつ出す。行を $C$、列を $(A,B)\in\{00,01,10,11\}$ とすると、
+\[
+  M_{\text{全員同色}} = \begin{pmatrix} 1 & 0 & 0 & 0 \\ 0 & 0 & 0 & 1 \end{pmatrix}\;(\rank=2),
+  \qquad
+  M_{C\text{自由}} = \begin{pmatrix} 1 & 0 & 0 & 1 \\ 1 & 0 & 0 & 1 \end{pmatrix}\;(\rank=1).
+\]
+$C$ を自由にすると有効なマスは2個から4個に増えるが、2行が同一になり、$C$ を見ても $(A,B)$ を絞れなくなる。
+\end{example}
+
+\begin{proposition}[切り方による展開行列ランクの変化]
+$T = D_{\{A,B\}}(2)\otimes D_{\{C,D\}}(2) = \sum_{i,j\in\{0,1\}} e_i\otimes e_i\otimes e_j\otimes e_j$（非ゼロ要素は $0000,0011,1100,1111$ の4か所）に対し、
+\[
+  \rank(M_{AB\mid CD}) = 1, \qquad \rank(M_{AC\mid BD}) = 4.
+\]
+\end{proposition}
+\begin{proof}
+$AB\mid CD$ では $(a,b),(c,d)$ がともに $\{00,11\}$ のときのみ $1$ となり、非ゼロ部分は全要素 $1$ の $2\times 2$ 行列なのでランクは $1$。$AC\mid BD$ では $(a,c)=(b,d)$ のときのみ $1$ で、$4\times 4$ 単位行列 $I_4$ となるためランクは $4$。
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.92, font=\small]
+  \coordinate (A) at (0,1.6); \coordinate (B) at (2.8,1.6);
+  \coordinate (C) at (0,0);   \coordinate (D) at (2.8,0);
+  \draw[dashed, thick, muted] (-0.7,0.8) -- (3.8,0.8) node[right,font=\footnotesize,ink]{$AB \mid CD$：$\rank = 1$};
+  \draw[dashed, thick, accent] (1.4,-0.6) -- (1.4,2.2) node[above,font=\footnotesize,accent]{$AC \mid BD$：$\rank = 4$};
+  \draw[very thick, ink] (A) -- node[above=2pt,font=\footnotesize,fill=white,inner sep=1.5pt]{共有 $i \in \{0,1\}$} (B);
+  \draw[very thick, ink] (C) -- node[below=2pt,font=\footnotesize,fill=white,inner sep=1.5pt]{共有 $j \in \{0,1\}$} (D);
+  \foreach \p in {A,B,C,D} \fill[ink] (\p) circle (2.8pt);
+  \node[left=4pt] at (A) {$A$}; \node[right=4pt] at (B) {$B$};
+  \node[left=4pt] at (C) {$C$}; \node[right=4pt] at (D) {$D$};
+\end{tikzpicture}
+\caption{同じ4つの「1」を持つテンソルに対する2通りの切り分け方。}
+\label{fig:ja-cuts}
+\end{figure}
+
+\begin{bridgebox}{ATG の理解とのつながり（\texttt{main.tex}, L190--192）}
+展開行列のランクは「その境目をまたぐ独立な状態数」の下限を測る。距離 $1$ の2点で $d$ 通りの添字を共有する $D_I(d)$ は $d\times d$ 単位行列であり、重みは $w(D_I(d))=\log_2 d$（ランクの対数）。一方で図~\ref{fig:ja-cuts} は、\textbf{ある切り方のランクを一般のテンソルランクと混同してはいけない}ことを示す。
+\end{bridgebox}
+
+% ============================================================
+\section{場所の導入：なぜ「幾何」が必要になるのか}
+
+\noindent\textbf{問い（Hook）.} 4人の席替えで、いちばん遠い斜め向かいと替わると変化ゼロ。なのに、すぐ前の席と替わるとコストが\textbf{約 $41.4\%$ 増える}。
+
+\begin{proposition}[単位正方形の席替え]
+一辺 $1$ の正方形の四隅に $\{A,B\}$ と $\{C,D\}$ の2ペアが座り、各ペアが独立な1ビットを共有する。距離和を $W = \operatorname{dist}(A,B)+\operatorname{dist}(C,D)$ とすると、
+(1) 初期配置（横並び）は $W=1+1=2$、
+(2) 斜め向かいの $A$ と $C$ を交換しても $W=2$、
+(3) 正面の $B$ と $C$ を交換すると $W=2\sqrt{2}\approx 2.828$（$+41.4\%$）、
+(4) 全 $4!=24$ 通りのうち $W>2$ となる確率は $8/24 = 1/3$ である。
+\end{proposition}
+\begin{proof}
+(1)--(3) は三平方の定理より直ちに従う。(4) $A$ の位置を決めると $B$ の残る3席のうち隣が2席（$W=2$）、斜め向かいが1席（残り2席も斜めになり $W=2\sqrt{2}$）であるから、確率は $1/3$。
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.85, font=\small]
+  \begin{scope}[xshift=0cm]
+    \draw[dotted, gray] (0,0) rectangle (1.6,1.6);
+    \draw[very thick, ink] (0,1.6) -- (1.6,1.6); \draw[very thick, ink] (0,0) -- (1.6,0);
+    \fill[ink] (0,1.6) circle (2.6pt) node[above left]{$A$};
+    \fill[ink] (1.6,1.6) circle (2.6pt) node[above right]{$B$};
+    \fill[ink] (0,0) circle (2.6pt) node[below left]{$D$};
+    \draw[thick, accent, fill=white] (1.6,0) circle (6pt) node[accent,font=\scriptsize\bfseries]{$C$};
+    \node[below=10pt,font=\footnotesize] at (0.8,-0.15) {初期：$1+1=2$};
+  \end{scope}
+  \begin{scope}[xshift=4.3cm]
+    \draw[dotted, gray] (0,0) rectangle (1.6,1.6);
+    \draw[very thick, accent] (0,1.6) -- (1.6,0); \draw[very thick, accent] (0,0) -- (1.6,1.6);
+    \fill[ink] (0,1.6) circle (2.6pt) node[above left]{$A$};
+    \fill[ink] (1.6,0) circle (2.6pt) node[below right]{$B$};
+    \fill[ink] (0,0) circle (2.6pt) node[below left]{$D$};
+    \draw[thick, accent, fill=white] (1.6,1.6) circle (6pt) node[accent,font=\scriptsize\bfseries]{$C$};
+    \node[below=10pt,font=\footnotesize,accent] at (0.8,-0.15) {$C\leftrightarrow B$：$2\sqrt{2}\approx 2.83$};
+  \end{scope}
+  \begin{scope}[xshift=8.6cm]
+    \draw[dotted, gray] (0,0) rectangle (1.6,1.6);
+    \draw[very thick, ink] (0,1.6) -- (0,0); \draw[very thick, ink] (1.6,1.6) -- (1.6,0);
+    \fill[ink] (1.6,0) circle (2.6pt) node[below right]{$A$};
+    \fill[ink] (1.6,1.6) circle (2.6pt) node[above right]{$B$};
+    \fill[ink] (0,0) circle (2.6pt) node[below left]{$D$};
+    \draw[thick, accent, fill=white] (0,1.6) circle (6pt) node[accent,font=\scriptsize\bfseries]{$C$};
+    \node[below=10pt,font=\footnotesize] at (0.8,-0.15) {$C\leftrightarrow A$：$1+1=2$};
+  \end{scope}
+\end{tikzpicture}
+\caption{4通りの答えの表はどれも完全に同じだが、座席表（幾何）を入れると $+41.4\%$ の差が現れる。}
+\label{fig:ja-seat}
+\end{figure}
+
+\begin{bridgebox}{ATG の理解とのつながり（\texttt{main.tex}, L179--188）}
+出力される4通りの表だけを見ても $+41.4\%$ は出てこない。ATG は平面上に点を配置し、2点間の共有添字（\emph{wire}）に「距離 $\times \log_2 d$」という重みを与える。ここで初めて算術テンソル幾何の「幾何」が機能する。
+\end{bridgebox}
+
+% ============================================================
+\section{3点以上の共有：凸包の半周長と内側の点}
+
+\noindent\textbf{問い（Hook）.} 同じ面積 $9$ の長方形なのに、片方は重み \textbf{$6$}、もう片方は \textbf{$10$}。さらに三角形の内側に点を1つ足しても、この項は\textbf{全く増えない}。
+
+\begin{definition}[共有添字テンソルと重み付き配線長, \texttt{main.tex} L175--184]
+空でない有限集合 $\varnothing\ne I\subseteq S\subset\R^2$ に対し、凸包 $\conv(I)$ の周長の半分を $\Delta(I)$ と定める（$|I|=2$ なら線分長、$|I|=1$ なら $0$）。$D_I(d)=\sum_{j=1}^d \bigotimes_{x\in I} e_j$ とし、独立な共有添字のテンソル積 $Y=\bigotimes_\nu D_{I_\nu}(d_\nu)$ に対し $w(Y)=\sum_\nu \Delta(I_\nu)\log_2 d_\nu$ と定義する。
+\end{definition}
+
+\begin{proposition}[同面積長方形と内点不変性]
+(1) 面積 $A=ab$ が一定の $a\times b$ 長方形の四隅で1ビット（$d=2$）を共有すると、$w=\Delta=a+b\ge 2\sqrt{A}$（等号は正方形）。$3\times 3$ では $6$、$1\times 9$ では $10$（$+66.7\%$）。
+(2) $D\in\conv(I)$ なら $\conv(I\cup\{D\})=\conv(I)$ であり、$\Delta(I)\log_2 d$ は変化しない。辺 $3,4,5$ の直角三角形（$d=4$）では内点 $D$ を加えても $\frac{3+4+5}{2}\cdot 2 = 12$ のまま。
+\end{proposition}
+\begin{proof}
+(1) 相加・相乗平均の不等式より $a+b\ge 2\sqrt{ab}=2\sqrt{A}$。(2) 凸包の最小性により、すでに凸包に含まれる点を加えても図形と周長は不変である。
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.62, font=\small]
+  \draw[thick, ink] (0,0.4) rectangle (2.1,2.5);
+  \node[above] at (1.05,2.5) {$3$}; \node[left] at (0,1.45) {$3$};
+  \foreach \x in {0,2.1} \foreach \y in {0.4,2.5} \fill[ink] (\x,\y) circle (3pt);
+  \node[right,font=\footnotesize] at (2.5,1.45) {$\Delta = 6$};
+
+  \draw[thick, accent] (0,-1.0) rectangle (6.3,-0.3);
+  \node[above] at (3.15,-0.3) {$9$}; \node[left] at (0,-0.65) {$1$};
+  \foreach \x in {0,6.3} \foreach \y in {-1.0,-0.3} \fill[accent] (\x,\y) circle (3pt);
+  \node[right,font=\footnotesize,accent] at (6.7,-0.65) {$\Delta = 10$};
+
+  \begin{scope}[xshift=10.8cm, yshift=-0.7cm]
+    \coordinate (B) at (0,0); \coordinate (C) at (4,0); \coordinate (A) at (0,3); \coordinate (D) at (1.0,1.0);
+    \draw[thick, ink] (A) -- (B) -- (C) -- cycle;
+    \draw[thin, ink] (0,0.32) -- (0.32,0.32) -- (0.32,0);
+    \foreach \p/\l/\pos in {A/A/above, B/B/below left, C/C/below right, D/D/above right} {
+      \fill[ink] (\p) circle (3pt) node[\pos]{$\l$};
+    }
+    \node[left] at (0,1.5) {$3$}; \node[below] at (2,0) {$4$}; \node[above right] at (2,1.5) {$5$};
+    \node[font=\footnotesize, ink] at (2.1,-1.05) {$\Delta = 6,\; d=4 \implies w = 12$};
+  \end{scope}
+\end{tikzpicture}
+\caption{左：同面積 $9$ の長方形（$6$ vs $10$）。右：内点 $D=(1,1)$ を加えても輪ゴム（凸包）は動かない。}
+\label{fig:ja-hull}
+\end{figure}
+
+\begin{remark}
+$w(Y)$ は現実の最短配線長そのものではなく、次章で述べる漸近下界に入る項である。
+\end{remark}
+
+% ============================================================
+\section{第1章の伏線回収：3点DFT と2種類の誤差つき下界}
+
+\noindent\textbf{問い（Hook）.} 第1章で対角線の外にはみ出した6通りのあいこは、ATG でも余分なコストを生むのか？
+
+\begin{proposition}[複素数上での等価性]
+複素数体 $\C$ 上で、3人じゃんけんのあいこテンソル $T_{\mathrm{tie},3}$ は各点ごとの可逆線形変換（3点DFT）により $D_{\{A,B,C\}}(3)$ に同型である。とくに $\rank_\C(T_{\mathrm{tie},3}) = 3$。
+\end{proposition}
+\begin{proof}
+$\omega=e^{2\pi i/3}$、$v_r=(1,\omega^r,\omega^{2r})^\top$ と置く。$\frac{1}{3}\sum_{r=0}^2 \omega^{r(a+b+c)}$ は $a+b+c\equiv 0\pmod 3$ のとき $1$、そうでなければ $0$ であるから、$T_{\mathrm{tie},3}=\frac{1}{3}\sum_{r=0}^2 v_r^{\otimes 3}$。フーリエ行列 $F_3=(v_0,v_1,v_2)$ は可逆なので、$B,C$ に $F_3^{-1}$、$A$ に $3F_3^{-1}=\overline{F_3}$ を施せば $D_{\{A,B,C\}}(3)$ に移る。下界 $\ge 3$ は各 $C$ スライスがランク $3$ の置換行列であることより従う。
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.86, font=\small]
+  \draw[rounded corners=3pt, thick, gray!60, fill=paperbg] (0,0) rectangle (6.6,2.8);
+  \node[font=\bfseries\small, ink] at (3.3,2.35) {標準基底（グー・チョキ・パー）};
+  \node[font=\footnotesize] at (3.3,1.62) {$T_{\mathrm{tie},3} = \sum_{i=0}^2 e_i^{\otimes 3}$};
+  \node[font=\footnotesize] at (3.3,1.06) {$+\;\sum_{\{i,j,k\}=\{0,1,2\}} e_i\!\otimes\! e_j\!\otimes\! e_k$};
+  \node[font=\scriptsize, muted] at (1.75,0.42) {（対角 3マス）};
+  \node[font=\scriptsize, accent] at (4.75,0.42) {（対角外 6マス）};
+  \draw[-{Stealth[length=6pt]}, very thick, ink] (6.9,1.40) -- (8.3,1.40)
+    node[midway,above=2pt,font=\footnotesize\bfseries]{$\mathrm{DFT}_3$}
+    node[midway,below=2pt,font=\scriptsize,muted]{$\omega = e^{2\pi i/3}$};
+  \draw[rounded corners=3pt, thick, ink, fill=paperbg] (8.6,0) rectangle (15.2,2.8);
+  \node[font=\bfseries\small, ink] at (11.9,2.35) {複素フーリエ基底};
+  \node[font=\footnotesize] at (11.9,1.58) {$T_{\mathrm{tie},3} = \frac{1}{3}\sum_{r=0}^2 v_r^{\otimes 3} \cong D_{\{A,B,C\}}(3)$};
+  \node[font=\scriptsize, muted] at (11.9,0.92) {正三角形（1辺=1）};
+  \node[font=\scriptsize, muted] at (11.9,0.42) {$\Delta=\frac{3}{2},\quad w=\frac{3}{2}\log_2 3\approx 2.38$};
+\end{tikzpicture}
+\caption{各点での独立な複素線形変換により、9通りのあいこ全部が3項の共有対角に戻る。}
+\label{fig:ja-dft}
+\end{figure}
+
+\begin{bridgebox}{ATG の核心命題（\texttt{main.tex}, L195--204・未査読プレプリント）}
+各点ごとの線形写像（\emph{tensor restriction}）を許し、$Y^{\otimes n} = Z_n + G_n + L_n$ と分解する（$Z_n$ は $2^{o(n)}$ 個のワイヤー積のテンソル制限の和）。(i) $Z_n$ の成分が $2^{-b_n}\Z$（$b_n\ge 0$）、(ii) $G_n$ の成分が $2^{q_n}\Z$（$q_n\ge 1$）かつ $b_n/q_n\to 0$、(iii) $\|L_n\|_F/\|Y\|_F^n\to 0$ のとき、ある項の重み付き配線長は $n\,w(Y)-o(n)$ 以上にならざるを得ない、と主張されている。
+\end{bridgebox}
+
+% ============================================================
+\section{検証範囲の整理と演習問題}
+
+\begin{table}[!h]
+\centering
+\small
+\begin{tabular}{@{}p{0.44\linewidth}p{0.50\linewidth}@{}}
+\toprule
+\textbf{項目} & \textbf{確認状況・限界} \\
+\midrule
+じゃんけん通項・合同式・ランク（$2\to 1, 1\to 4$）・席替え・凸包・複素DFT等価性 & \textbf{本稿内で証明済み}（Python 全列挙でも検証済み）。 \\
+\addlinespace[4pt]
+ATG の2種類誤差つき下界（\texttt{main.tex} L195--204） & \href{https://github.com/openai/math/blob/2c4c41bc28c6b9ea621a8ca587988cfff55c269c/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex}{コミット \texttt{2c4c41bc}}（内部日付 Dec~9,~2026）からの引用。\textbf{未査読。} \\
+\addlinespace[4pt]
+行列積 $\omega=9/4$ の\emph{上界}側の独立解説 & \href{https://arxiv.org/abs/2611.09716}{\texttt{arXiv:2611.09716}} あり（下界や ATG 全体の査読完了ではない）。 \\
+\addlinespace[4pt]
+\textbf{未確認・今後の課題} & (1) $T_{\mathrm{tie},3}$ の\textbf{実数 $\R$ 上}のテンソルランク (2) $w(Y)$ と実際の最短配線長との差 (3) 安定性定理と数論応用の完全な独立査読。 \\
+\bottomrule
+\end{tabular}
+\caption{本稿で検証した事項と未査読の主張の区別。}
+\end{table}
+
+\begin{exercise} 5人じゃんけんのあいこ総数 $T(5)$ と確率 $P_{\mathrm{tie}}(5)$ を求めよ。 \end{exercise}
+\begin{exercise} 面積 $16$ の $4\times 4$ 正方形と $2\times 8$ 長方形の四隅で1ビットを共有するとき、$\Delta$ を比べよ。 \end{exercise}
+\begin{exercise} 第2章の赤青札を辺 $3,4,5$ の三角形に置き、$C$ を限りなく遠くへ動かすとき、「全員同色」と「$C$ だけ自由」のどちらの重みが増えるか。 \end{exercise}
+
+\paragraph{解答.}
+\textbf{1.} $T(5)=3^5-3\cdot 2^5+6=153$、$P_{\mathrm{tie}}(5)=153/243=17/27\approx 62.96\%$。
+\textbf{2.} $4\times 4$ は $\Delta=8$、$2\times 8$ は $\Delta=10$（$+25\%$）。
+\textbf{3.} 「全員同色」では3点凸包の半周長が発散して増える。「$C$ 自由」では $A,B$ 間の線分のみが共有添字なので重みは $3$ のまま変わらない。
+
+\vspace{3mm}
+\noindent\footnotesize\color{muted}
+出典：OpenAI, \emph{Arithmetic tensor geometry}, \href{https://github.com/openai/math/blob/2c4c41bc28c6b9ea621a8ca587988cfff55c269c/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex}{commit \texttt{2c4c41bc}}（L167--204, L218--225）。赤青札の着想：\texttt{@wakara\_nagomi}・\texttt{@TomiyaAkio}。入力テンソルの疑問：\texttt{@zsxg4}。
+\end{document}

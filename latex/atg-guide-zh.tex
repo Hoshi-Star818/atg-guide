@@ -1,0 +1,355 @@
+\documentclass[11pt,a4paper,fontset=windows]{ctexart}
+\usepackage[a4paper,margin=21mm,headsep=10pt]{geometry}
+\pagestyle{plain}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage[hidelinks,colorlinks=true,linkcolor=ink,urlcolor=ink,citecolor=ink]{hyperref}
+
+\definecolor{ink}{RGB}{24,65,99}
+\definecolor{accent}{RGB}{172,44,36}
+\definecolor{paperbg}{RGB}{249,248,244}
+\definecolor{muted}{RGB}{92,96,102}
+
+\theoremstyle{definition}
+\newtheorem{definition}{定义}[section]
+\newtheorem{example}[definition]{例}
+\newtheorem{exercise}[definition]{练习}
+\theoremstyle{plain}
+\newtheorem{proposition}[definition]{命题}
+\theoremstyle{remark}
+\newtheorem{remark}[definition]{注}
+
+\newtcolorbox{bridgebox}[1]{
+  colback=paperbg,
+  colframe=ink,
+  boxrule=0.6pt,
+  leftrule=2.6pt,
+  arc=2pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt,
+  fonttitle=\bfseries\small\color{white},
+  title={#1}
+}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\rank}{\operatorname{rank}}
+
+\newcommand{\atgB}{b}
+\newcommand{\atgR}{r}
+\newcommand{\atgZ}{z}
+
+\title{\vspace{-8mm}\textbf{\Large 大学一年级也能手算看懂的《算术张量几何（ATG）》}\\[4pt]
+\large 含定义、命题、证明与矢量图解的严谨入门讲义（共 6 章）}
+\author{Hoshi（\texttt{@YamiHoshi\_x}）}
+\date{2026年12月21日 \;\textperiodcentered\; 简体中文版 v1.0}
+
+\begin{document}
+\maketitle
+\vspace{-4mm}
+
+\begin{abstract}
+\noindent
+本讲义围绕 OpenAI 预印本 \emph{Arithmetic tensor geometry}（文件夹 \texttt{Arithmetic-tensor-}\allowbreak\texttt{geometry-}\allowbreak\texttt{December-11-2026}，内部 PDF 日期 December~9,~2026，固定提交 \texttt{2c4c41bc}），将一组分散的手算例去重整合为\textbf{一条连贯的 6 章学习主线}：多维输入表（张量）$\to$ 信息量与切分（秩）$\to$ 平面位置（几何）$\to$ 凸包半周长 $\to$ 复数离散傅里叶变换（DFT）与双误差下界 $\to$ 核验边界与自测习题。所有有限枚举、矩阵秩结论及复数 DFT 同构均在文内给出完整证明；预印本中未经同行评审的主张均单独标明。
+\end{abstract}
+
+\tableofcontents
+\vspace{4mm}
+
+% ============================================================
+\section{先认清「输入」：多维系数表（张量）}
+
+\noindent\textbf{Hook.} 2 人猜拳平局概率是 $1/3$。变成 3 人后，直觉会以为更难平局——但它\textbf{依然恰好是 $1/3$}；再增加到 4 人，反而跳升到 \textbf{$13/27 \approx 48.1\%$}。
+
+\begin{proposition}[$n$ 人猜拳平局概率通项]
+设 $n\ge 2$ 人独立、等概率地从 $\{0,1,2\}$（石头、剪刀、布）中各选一项。当「全员手势相同」或「三种手势全部出现」时称为平局。平局总数 $T(n)$ 与概率 $P_{\mathrm{tie}}(n)$ 满足
+\[
+  T(n) = 3^n - 3\cdot 2^n + 6, \qquad
+  P_{\mathrm{tie}}(n) = 1 - 3\!\left(\frac{2}{3}\right)^n + 6\!\left(\frac{1}{3}\right)^n \xrightarrow{n\to\infty} 1.
+\]
+\end{proposition}
+\begin{proof}
+全部等概率结果共 $3^n$ 种。非平局结果等价于\emph{恰好出现 2 种}不同手势：选出 2 种手势有 $\binom{3}{2}=3$ 种方式；将其分给 $n$ 人有 $2^n$ 种可能，扣除仅出现单一手势的 2 种常数情况，得非平局共 $3(2^n-2)$ 种。因此 $T(n)=3^n-3\cdot 2^n+6$，除以 $3^n$ 即得概率公式。
+\end{proof}
+
+代入得 $P_{\mathrm{tie}}(2)=3/9=1/3$，$P_{\mathrm{tie}}(3)=9/27=1/3$，$P_{\mathrm{tie}}(4)=39/81\approx 48.15\%$，$P_{\mathrm{tie}}(5)=153/243\approx 62.96\%$。
+
+\begin{proposition}[3 人平局的同余刻画]
+记石头 $=0$、剪刀 $=1$、布 $=2$，则 $(i,j,k)\in\{0,1,2\}^3$ 为平局当且仅当 $i+j+k\equiv 0\pmod 3$。
+\end{proposition}
+\begin{proof}
+若 $i=j=k$，则 $3i\equiv 0\pmod 3$（3 组）；若 $\{i,j,k\}=\{0,1,2\}$，则 $0+1+2=3\equiv 0\pmod 3$（6 组）。反之，非平局必含两个相同手势 $a$ 与一个不同手势 $b\ne a$，此时 $2a+b\equiv b-a\not\equiv 0\pmod 3$。
+\end{proof}
+
+在 $i+j+k\equiv 0\pmod 3$ 处填 $1$、其余填 $0$，即得三阶张量 $T_{\mathrm{tie},3}\in\C^3\otimes\C^3\otimes\C^3$。按 $C$ 的出拳切开，得到 3 张 $3\times 3$ 置换矩阵（图~\ref{fig:zh-rps}）。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.85, font=\small]
+  \foreach \k/\xoff/\clbl in {0/0/{$C=0$（石）}, 1/4.3/{$C=1$（剪）}, 2/8.6/{$C=2$（布）}} {
+    \node[font=\bfseries\small, color=ink] at (\xoff+1.2, 2.75) {\clbl};
+    \foreach \idx/\hl in {0/石,1/剪,2/布} {
+      \node[color=muted,font=\scriptsize] at (\xoff+0.4+\idx*0.8, 2.25) {\hl};
+      \ifnum\k=0
+        \node[color=muted,font=\scriptsize] at (\xoff-0.28, 1.7-\idx*0.72) {\hl};
+      \fi
+    }
+    \draw[thick, color=ink] (\xoff+0.1, 2.02) -- (\xoff-0.02, 2.02) -- (\xoff-0.02, -0.02) -- (\xoff+0.1, -0.02);
+    \draw[thick, color=ink] (\xoff+2.3, 2.02) -- (\xoff+2.42, 2.02) -- (\xoff+2.42, -0.02) -- (\xoff+2.3, -0.02);
+  }
+  \foreach \i/\j/\t in {0/0/b,0/1/z,0/2/z,1/0/z,1/1/z,1/2/r,2/0/z,2/1/r,2/2/z} {
+    \pgfmathsetmacro{\px}{0.4+\j*0.8} \pgfmathsetmacro{\py}{1.7-\i*0.72}
+    \ifx\t\atgB \draw[thick,ink] (\px,\py) circle (0.24); \node[ink,font=\bfseries] at (\px,\py) {1}; \fi
+    \ifx\t\atgR \draw[thick,accent] (\px,\py) circle (0.24); \node[accent,font=\bfseries] at (\px,\py) {1}; \fi
+    \ifx\t\atgZ \node[gray!65] at (\px,\py) {0}; \fi
+  }
+  \foreach \i/\j/\t in {0/0/z,0/1/z,0/2/r,1/0/z,1/1/b,1/2/z,2/0/r,2/1/z,2/2/z} {
+    \pgfmathsetmacro{\px}{4.3+0.4+\j*0.8} \pgfmathsetmacro{\py}{1.7-\i*0.72}
+    \ifx\t\atgB \draw[thick,ink] (\px,\py) circle (0.24); \node[ink,font=\bfseries] at (\px,\py) {1}; \fi
+    \ifx\t\atgR \draw[thick,accent] (\px,\py) circle (0.24); \node[accent,font=\bfseries] at (\px,\py) {1}; \fi
+    \ifx\t\atgZ \node[gray!65] at (\px,\py) {0}; \fi
+  }
+  \foreach \i/\j/\t in {0/0/z,0/1/r,0/2/z,1/0/r,1/1/z,1/2/z,2/0/z,2/1/z,2/2/b} {
+    \pgfmathsetmacro{\px}{8.6+0.4+\j*0.8} \pgfmathsetmacro{\py}{1.7-\i*0.72}
+    \ifx\t\atgB \draw[thick,ink] (\px,\py) circle (0.24); \node[ink,font=\bfseries] at (\px,\py) {1}; \fi
+    \ifx\t\atgR \draw[thick,accent] (\px,\py) circle (0.24); \node[accent,font=\bfseries] at (\px,\py) {1}; \fi
+    \ifx\t\atgZ \node[gray!65] at (\px,\py) {0}; \fi
+  }
+  \draw[thick,ink] (-0.1,-0.65) circle (0.14); \node[right,font=\footnotesize] at (0.1,-0.65) {三人相同：$i=j=k$（3 种）};
+  \draw[thick,accent] (5.8,-0.65) circle (0.14); \node[right,font=\footnotesize,accent] at (6.0,-0.65) {三手各异：$\{i,j,k\}=\{0,1,2\}$（6 种）};
+\end{tikzpicture}
+\caption{3 人猜拳平局张量 $T_{\mathrm{tie},3}$ 按 $C$ 的出拳切开的 3 张 $3\times 3$ 置换矩阵。}
+\label{fig:zh-rps}
+\end{figure}
+
+\begin{bridgebox}{与理解 ATG 的关系（\texttt{main.tex}, L167--173）}
+2 个人只需矩阵；3 个人多出第 3 条轴，自然成为 $3\times 3\times 3$ 的张量。ATG 在平面有限点集 $S$ 的每个点上放置一个带标准基的有限维向量空间，研究的对象正是这类多轴系数表。
+\end{bridgebox}
+
+% ============================================================
+\section{信息量与切分：秩既能减半，也能从 1 跳到 4}
+
+\noindent\textbf{Hook.} 可选组合翻倍，矩阵的秩却减半；同一张仅有四个「1」的张量，换一刀切法，展开矩阵的秩就从 \textbf{1 飙到 4}。
+
+\begin{example}[红蓝牌：组合翻倍，秩减半]
+$A,B,C$ 各出红（$0$）或蓝（$1$）牌，以 $C$ 为行、$(A,B)\in\{00,01,10,11\}$ 为列构造矩阵：
+\[
+  M_{\text{全同}} = \begin{pmatrix} 1 & 0 & 0 & 0 \\ 0 & 0 & 0 & 1 \end{pmatrix}\;(\rank=2),
+  \qquad
+  M_{C\text{自由}} = \begin{pmatrix} 1 & 0 & 0 & 1 \\ 1 & 0 & 0 & 1 \end{pmatrix}\;(\rank=1).
+\]
+放开 $C$ 后有效项由 2 增至 4，但两行完全相同，观察 $C$ 已无法推断 $(A,B)$。
+\end{example}
+
+\begin{proposition}[矩阵展开的秩取决于切分方式]
+对 $T = D_{\{A,B\}}(2)\otimes D_{\{C,D\}}(2) = \sum_{i,j\in\{0,1\}} e_i\otimes e_i\otimes e_j\otimes e_j$（仅 $0000,0011,1100,1111$ 处为 $1$），有
+\[
+  \rank(M_{AB\mid CD}) = 1, \qquad \rank(M_{AC\mid BD}) = 4.
+\]
+\end{proposition}
+\begin{proof}
+$AB\mid CD$ 切分下，非零子块是 $\{00,11\}\times\{00,11\}$ 上的全 $1$ 矩阵，故秩为 $1$；$AC\mid BD$ 切分下，$(a,c)=(b,d)$ 处为 $1$，恰为 $4\times 4$ 单位矩阵 $I_4$，故秩为 $4$。
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.92, font=\small]
+  \coordinate (A) at (0,1.6); \coordinate (B) at (2.8,1.6);
+  \coordinate (C) at (0,0);   \coordinate (D) at (2.8,0);
+  \draw[dashed, thick, muted] (-0.7,0.8) -- (3.8,0.8) node[right,font=\footnotesize,ink]{$AB \mid CD$：$\rank = 1$};
+  \draw[dashed, thick, accent] (1.4,-0.6) -- (1.4,2.2) node[above,font=\footnotesize,accent]{$AC \mid BD$：$\rank = 4$};
+  \draw[very thick, ink] (A) -- node[above=2pt,font=\footnotesize,fill=white,inner sep=1.5pt]{共享 $i \in \{0,1\}$} (B);
+  \draw[very thick, ink] (C) -- node[below=2pt,font=\footnotesize,fill=white,inner sep=1.5pt]{共享 $j \in \{0,1\}$} (D);
+  \foreach \p in {A,B,C,D} \fill[ink] (\p) circle (2.8pt);
+  \node[left=4pt] at (A) {$A$}; \node[right=4pt] at (B) {$B$};
+  \node[left=4pt] at (C) {$C$}; \node[right=4pt] at (D) {$D$};
+\end{tikzpicture}
+\caption{同一张四个「1」的张量在两种二部切分下的秩对比。}
+\label{fig:zh-cuts}
+\end{figure}
+
+\begin{bridgebox}{与理解 ATG 的关系（\texttt{main.tex}, L190--192）}
+矩阵展开的秩衡量跨过切线至少需要传递的独立状态数。当两点相距 $1$ 且共享 $d$ 值下标时，$D_I(d)$ 为单位矩阵 $I_d$，其 ATG 权重就是 $\log_2 d$（秩的对数）。同时图~\ref{fig:zh-cuts} 提醒我们：\textbf{切分矩阵的秩不等同于一般张量的秩}。
+\end{bridgebox}
+
+% ============================================================
+\section{引入位置：为什么「几何」突然出场}
+
+\noindent\textbf{Hook.} 4 人换座位，搬到最远的斜对面毫无变化；只往前挪 1 格，代价却暴涨 \textbf{$+41.4\%$}。
+
+\begin{proposition}[单位正方形换座]
+4 个座位构成边长 $1$ 的正方形，两对搭档 $\{A,B\}$ 与 $\{C,D\}$ 各共享 1 比特独立变量。记距离和 $W=\operatorname{dist}(A,B)+\operatorname{dist}(C,D)$，则：
+(1) 初始横排 $W=1+1=2$；(2) $C$ 与斜对面 $A$ 互换仍为 $W=2$；(3) $C$ 与正面 $B$ 互换变为 $W=2\sqrt{2}\approx 2.828$（$+41.4\%$）；(4) 全 $24$ 种等概率坐法中 $\Pr(W>2)=8/24=1/3$。
+\end{proposition}
+\begin{proof}
+(1)--(3) 由勾股定理直接得出。(4) 固定 $A$ 后，$B$ 有 3 个空位可选：相邻 2 位使 $W=2$，对角 1 位迫使 $C,D$ 亦成对角而 $W=2\sqrt{2}$，故概率为 $1/3$。
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.85, font=\small]
+  \begin{scope}[xshift=0cm]
+    \draw[dotted, gray] (0,0) rectangle (1.6,1.6);
+    \draw[very thick, ink] (0,1.6) -- (1.6,1.6); \draw[very thick, ink] (0,0) -- (1.6,0);
+    \fill[ink] (0,1.6) circle (2.6pt) node[above left]{$A$};
+    \fill[ink] (1.6,1.6) circle (2.6pt) node[above right]{$B$};
+    \fill[ink] (0,0) circle (2.6pt) node[below left]{$D$};
+    \draw[thick, accent, fill=white] (1.6,0) circle (6pt) node[accent,font=\scriptsize\bfseries]{$C$};
+    \node[below=10pt,font=\footnotesize] at (0.8,-0.15) {初始：$1+1=2$};
+  \end{scope}
+  \begin{scope}[xshift=4.3cm]
+    \draw[dotted, gray] (0,0) rectangle (1.6,1.6);
+    \draw[very thick, accent] (0,1.6) -- (1.6,0); \draw[very thick, accent] (0,0) -- (1.6,1.6);
+    \fill[ink] (0,1.6) circle (2.6pt) node[above left]{$A$};
+    \fill[ink] (1.6,0) circle (2.6pt) node[below right]{$B$};
+    \fill[ink] (0,0) circle (2.6pt) node[below left]{$D$};
+    \draw[thick, accent, fill=white] (1.6,1.6) circle (6pt) node[accent,font=\scriptsize\bfseries]{$C$};
+    \node[below=10pt,font=\footnotesize,accent] at (0.8,-0.15) {$C\leftrightarrow B$：$2\sqrt{2}\approx 2.83$};
+  \end{scope}
+  \begin{scope}[xshift=8.6cm]
+    \draw[dotted, gray] (0,0) rectangle (1.6,1.6);
+    \draw[very thick, ink] (0,1.6) -- (0,0); \draw[very thick, ink] (1.6,1.6) -- (1.6,0);
+    \fill[ink] (1.6,0) circle (2.6pt) node[below right]{$A$};
+    \fill[ink] (1.6,1.6) circle (2.6pt) node[above right]{$B$};
+    \fill[ink] (0,0) circle (2.6pt) node[below left]{$D$};
+    \draw[thick, accent, fill=white] (0,1.6) circle (6pt) node[accent,font=\scriptsize\bfseries]{$C$};
+    \node[below=10pt,font=\footnotesize] at (0.8,-0.15) {$C\leftrightarrow A$：$1+1=2$};
+  \end{scope}
+\end{tikzpicture}
+\caption{三种坐法的结果表完全相同（4 种答案组合），只有加上座位图才能看到 $+41.4\%$。}
+\label{fig:zh-seat}
+\end{figure}
+
+\begin{bridgebox}{与理解 ATG 的关系（\texttt{main.tex}, L179--188）}
+单看 4 种答案的代数表永远算不出 $+41.4\%$。ATG 把每条两点共享下标称为 \emph{wire}（连线），并赋权「距离 $\times \log_2 d$」。这正是 ATG 中「几何」二字的来源。
+\end{bridgebox}
+
+% ============================================================
+\section{三点以上共享：凸包半周长与内点不涨价}
+
+\noindent\textbf{Hook.} 同样面积为 $9$ 的两块矩形，共享 1 比特时权重分别为 \textbf{6} 与 \textbf{10}；往三角形内部再加一个点，这一项\textbf{一分不涨}。
+
+\begin{definition}[共享下标对角与加权线长, \texttt{main.tex} L175--184]
+对非空有限子集 $\varnothing\ne I\subseteq S\subset\R^2$，记 $\Delta(I)$ 为凸包 $\conv(I)$ 的半周长（两点时为线段长，单点时为 $0$）。令 $D_I(d)=\sum_{j=1}^d \bigotimes_{x\in I} e_j$，并对独立共享下标的张量积 $Y=\bigotimes_\nu D_{I_\nu}(d_\nu)$ 定义 $w(Y)=\sum_\nu \Delta(I_\nu)\log_2 d_\nu$。
+\end{definition}
+
+\begin{proposition}[同面积矩形与内点不变性]
+(1) 面积 $A=ab$ 固定的 $a\times b$ 矩形四角共享 1 比特（$d=2$）时，$w=\Delta=a+b\ge 2\sqrt{A}$（正方形取等号）。$3\times 3$ 得 $6$，$1\times 9$ 得 $10$（$+66.7\%$）。
+(2) 若 $D\in\conv(I)$，则 $\conv(I\cup\{D\})=\conv(I)$，$\Delta(I)\log_2 d$ 不变。边长 $3,4,5$ 的直角三角形（$d=4$）加入内点 $D$ 后仍为 $\frac{3+4+5}{2}\cdot 2 = 12$。
+\end{proposition}
+\begin{proof}
+(1) 由均值不等式 $a+b\ge 2\sqrt{ab}=2\sqrt{A}$。(2) 由凸包最小性，加入已有凸包内部的点不改变凸包边界及其周长。
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.62, font=\small]
+  \draw[thick, ink] (0,0.4) rectangle (2.1,2.5);
+  \node[above] at (1.05,2.5) {$3$}; \node[left] at (0,1.45) {$3$};
+  \foreach \x in {0,2.1} \foreach \y in {0.4,2.5} \fill[ink] (\x,\y) circle (3pt);
+  \node[right,font=\footnotesize] at (2.5,1.45) {$\Delta = 6$};
+
+  \draw[thick, accent] (0,-1.0) rectangle (6.3,-0.3);
+  \node[above] at (3.15,-0.3) {$9$}; \node[left] at (0,-0.65) {$1$};
+  \foreach \x in {0,6.3} \foreach \y in {-1.0,-0.3} \fill[accent] (\x,\y) circle (3pt);
+  \node[right,font=\footnotesize,accent] at (6.7,-0.65) {$\Delta = 10$};
+
+  \begin{scope}[xshift=10.8cm, yshift=-0.7cm]
+    \coordinate (B) at (0,0); \coordinate (C) at (4,0); \coordinate (A) at (0,3); \coordinate (D) at (1.0,1.0);
+    \draw[thick, ink] (A) -- (B) -- (C) -- cycle;
+    \draw[thin, ink] (0,0.32) -- (0.32,0.32) -- (0.32,0);
+    \foreach \p/\l/\pos in {A/A/above, B/B/below left, C/C/below right, D/D/above right} {
+      \fill[ink] (\p) circle (3pt) node[\pos]{$\l$};
+    }
+    \node[left] at (0,1.5) {$3$}; \node[below] at (2,0) {$4$}; \node[above right] at (2,1.5) {$5$};
+    \node[font=\footnotesize, ink] at (2.1,-1.05) {$\Delta = 6,\; d=4 \implies w = 12$};
+  \end{scope}
+\end{tikzpicture}
+\caption{左：同面积 $9$ 的矩形（$6$ vs $10$）。右：内点 $D=(1,1)$ 不改变凸包橡皮筋。}
+\label{fig:zh-hull}
+\end{figure}
+
+\begin{remark}
+$w(Y)$ 并非现实电路的最短物理布线长度，而是第~\ref{sec:zh-dft}~节双误差渐近下界中的核心权重项。
+\end{remark}
+
+% ============================================================
+\section{回扣第 1 章：复数 3 点 DFT 与双误差下界}
+\label{sec:zh-dft}
+
+\noindent\textbf{Hook.} 第 1 章里多出来的那 6 种非对角猜拳平局，在 ATG 里真的会增加代价吗？
+
+\begin{proposition}[$T_{\mathrm{tie},3}$ 与 $D_{\{A,B,C\}}(3)$ 在 $\C$ 上同构]
+在复数域 $\C$ 上，通过分别作用在 $A,B,C$ 上的可逆局部线性映射（3 点 DFT），$T_{\mathrm{tie},3}$ 与 $D_{\{A,B,C\}}(3)$ 严格同构；特别地 $\rank_\C(T_{\mathrm{tie},3}) = 3$。
+\end{proposition}
+\begin{proof}
+令 $\omega=e^{2\pi i/3}$，$v_r=(1,\omega^r,\omega^{2r})^\top$。因 $\frac{1}{3}\sum_{r=0}^2 \omega^{r(a+b+c)}$ 在 $a+b+c\equiv 0\pmod 3$ 时为 $1$、否则为 $0$，故 $T_{\mathrm{tie},3}=\frac{1}{3}\sum_{r=0}^2 v_r^{\otimes 3}$。傅里叶矩阵 $F_3=(v_0,v_1,v_2)$ 可逆，将 $F_3^{-1}$ 作用在 $B,C$、$3F_3^{-1}=\overline{F_3}$ 作用在 $A$，即得 $D_{\{A,B,C\}}(3)$。下界 $\ge 3$ 由任意 $C$ 切片为满秩置换矩阵得出。
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.86, font=\small]
+  \draw[rounded corners=3pt, thick, gray!60, fill=paperbg] (0,0) rectangle (6.6,2.8);
+  \node[font=\bfseries\small, ink] at (3.3,2.35) {标准手势基（石/剪/布）};
+  \node[font=\footnotesize] at (3.3,1.62) {$T_{\mathrm{tie},3} = \sum_{i=0}^2 e_i^{\otimes 3}$};
+  \node[font=\footnotesize] at (3.3,1.06) {$+\;\sum_{\{i,j,k\}=\{0,1,2\}} e_i\!\otimes\! e_j\!\otimes\! e_k$};
+  \node[font=\scriptsize, muted] at (1.75,0.42) {（对角线 3 格）};
+  \node[font=\scriptsize, accent] at (4.75,0.42) {（对角外 6 格）};
+  \draw[-{Stealth[length=6pt]}, very thick, ink] (6.9,1.40) -- (8.3,1.40)
+    node[midway,above=2pt,font=\footnotesize\bfseries]{$\mathrm{DFT}_3$}
+    node[midway,below=2pt,font=\scriptsize,muted]{$\omega = e^{2\pi i/3}$};
+  \draw[rounded corners=3pt, thick, ink, fill=paperbg] (8.6,0) rectangle (15.2,2.8);
+  \node[font=\bfseries\small, ink] at (11.9,2.35) {复数傅里叶基};
+  \node[font=\footnotesize] at (11.9,1.58) {$T_{\mathrm{tie},3} = \frac{1}{3}\sum_{r=0}^2 v_r^{\otimes 3} \cong D_{\{A,B,C\}}(3)$};
+  \node[font=\scriptsize, muted] at (11.9,0.92) {单位正三角形（边长 $1$）};
+  \node[font=\scriptsize, muted] at (11.9,0.42) {$\Delta=\frac{3}{2},\quad w=\frac{3}{2}\log_2 3\approx 2.38$};
+\end{tikzpicture}
+\caption{各点独立施加复数域局部可逆线性映射后，全部 9 种平局塌缩回 3 项共享对角。}
+\label{fig:zh-dft}
+\end{figure}
+
+\begin{bridgebox}{ATG 核心平面命题（\texttt{main.tex}, L195--204，未同行评审预印本）}
+在允许各点独立施加线性映射（\emph{tensor restriction}）的框架下，将 $Y^{\otimes n}$ 写为 $Z_n + G_n + L_n$（其中 $Z_n$ 为 $2^{o(n)}$ 个受限连线乘积之和）。预印本断言：若 (i) $Z_n$ 的元素为 $2^{-b_n}\Z$（$b_n\ge 0$），(ii) $G_n$ 的元素为 $2^{q_n}\Z$（$q_n\ge 1$）且 $b_n/q_n\to 0$，(iii) $\|L_n\|_F/\|Y\|_F^n\to 0$，则某一项的加权线长必不低于 $n\,w(Y)-o(n)$。
+\end{bridgebox}
+
+% ============================================================
+\section{核验边界、未解问题与自测练习}
+
+\begin{table}[!h]
+\centering
+\small
+\begin{tabular}{@{}p{0.44\linewidth}p{0.50\linewidth}@{}}
+\toprule
+\textbf{内容} & \textbf{核验状态与范围} \\
+\midrule
+猜拳通项、同余刻画、展开秩（$2\to 1, 1\to 4$）、换座、凸包与复数 DFT 同构 & \textbf{本讲义内完整证明}，并经 Python 全枚举脚本核验。 \\
+\addlinespace[4pt]
+ATG 双误差渐近下界（\texttt{main.tex} L195--204） & 引述自 \href{https://github.com/openai/math/blob/2c4c41bc28c6b9ea621a8ca587988cfff55c269c/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex}{commit \texttt{2c4c41bc}}（内部日期 Dec~9,~2026），\textbf{未同行评审}。 \\
+\addlinespace[4pt]
+矩阵乘法 $\omega=9/4$ 的\emph{上界}独立解读 & 可查 \href{https://arxiv.org/abs/2611.09716}{\texttt{arXiv:2611.09716}}（不代表下界或 ATG 全文已完成审稿）。 \\
+\addlinespace[4pt]
+\textbf{尚未核实 / 留待后续} & (1) $T_{\mathrm{tie},3}$ 在\textbf{实数域 $\R$} 上的张量秩；(2) $w(Y)$ 与现实最短布线的差距；(3) 稳定性定理及其数论推论的完整独立审读。 \\
+\bottomrule
+\end{tabular}
+\caption{本讲义已证结论与预印本主张的严格区分。}
+\end{table}
+
+\begin{exercise} 求 5 人猜拳平局总数 $T(5)$ 与概率 $P_{\mathrm{tie}}(5)$。 \end{exercise}
+\begin{exercise} 面积同为 $16$ 的 $4\times 4$ 正方形与 $2\times 8$ 长方形四角共享 1 比特，半周长 $\Delta$ 各是多少？ \end{exercise}
+\begin{exercise} 把第 2 章的红蓝牌放在边长 $3,4,5$ 的三角形上，把 $C$ 不断拉远时，「三人同色」与「$C$ 自由」哪一种权重会增长？ \end{exercise}
+
+\paragraph{解答.}
+\textbf{1.} $T(5)=3^5-3\cdot 2^5+6=153$，$P_{\mathrm{tie}}(5)=153/243=17/27\approx 62.96\%$。
+\textbf{2.} $4\times 4$ 为 $\Delta=8$；$2\times 8$ 为 $\Delta=10$（$+25\%$）。
+\textbf{3.} 「三人同色」中三点凸包半周长趋于无穷；「$C$ 自由」中仅 $A,B$ 共享颜色，$C$ 为单点（$\Delta=0$），权重保持 $|AB|=3$ 不变。
+
+\vspace{3mm}
+\noindent\footnotesize\color{muted}
+来源：OpenAI, \emph{Arithmetic tensor geometry}, \href{https://github.com/openai/math/blob/2c4c41bc28c6b9ea621a8ca587988cfff55c269c/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex}{commit \texttt{2c4c41bc}}（L167--204, L218--225）。红蓝牌灵感：\texttt{@wakara\_nagomi}、\texttt{@TomiyaAkio}。张量输入疑问线索：\texttt{@zsxg4}。
+\end{document}

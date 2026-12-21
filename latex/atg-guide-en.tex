@@ -1,0 +1,418 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,hmargin=20mm,vmargin=15.5mm,headsep=8pt,footskip=22pt]{geometry}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+  \usepackage{microtype}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage[hidelinks,colorlinks=true,linkcolor=ink,urlcolor=ink,citecolor=ink]{hyperref}
+
+\definecolor{ink}{RGB}{24,65,99}
+\definecolor{accent}{RGB}{172,44,36}
+\definecolor{paperbg}{RGB}{249,248,244}
+\definecolor{muted}{RGB}{92,96,102}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{example}[definition]{Example}
+\newtheorem{exercise}[definition]{Exercise}
+\theoremstyle{plain}
+\newtheorem{proposition}[definition]{Proposition}
+\newtheorem{corollary}[definition]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[definition]{Remark}
+
+\newtcolorbox{bridgebox}[1]{
+  colback=paperbg,
+  colframe=ink,
+  boxrule=0.6pt,
+  leftrule=2.6pt,
+  arc=2pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt,
+  fonttitle=\bfseries\small\color{white},
+  title={#1}
+}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\rank}{\operatorname{rank}}
+
+\newcommand{\atgB}{b}
+\newcommand{\atgR}{r}
+\newcommand{\atgZ}{z}
+
+\title{\vspace{-8mm}\textbf{\Large Arithmetic Tensor Geometry by Hand}\\[4pt]
+\large A Rigorous Six-Step Primer for First-Year Students}
+\author{Hoshi (\texttt{@YamiHoshi\_x})}
+\date{December 21, 2026 \;\textperiodcentered\; English Edition (v1.0)}
+
+\begin{document}
+\maketitle
+\vspace{-4mm}
+
+\begin{abstract}
+\noindent
+This note develops the core definitions of OpenAI's preprint \emph{Arithmetic tensor geometry} (folder \texttt{Arithmetic-tensor-}\allowbreak\texttt{geometry-December-11-2026}, internal PDF date December~9,~2026, pinned commit \texttt{2c4c41bc}) through six tightly linked, self-contained pencil-and-paper examples. Rather than presenting isolated puzzles, each section motivates the next: \emph{multi-way input tensors} (Section~1), \emph{flattening rank and bipartition cuts} (Section~2), \emph{Euclidean placement} (Section~3), \emph{convex-hull half-perimeters} (Section~4), \emph{local complex DFT equivalence and the two-simultaneous-errors lower bound} (Section~5), and \emph{explicit verification boundaries with worked exercises} (Section~6). All finite enumerations, rank claims, and the complex DFT isomorphism are proved in full below; un-peer-reviewed claims from the source preprint are explicitly labeled.
+\end{abstract}
+
+\tableofcontents
+\vspace{1mm}
+
+% ============================================================
+\section{The Input: Multi-Way Tables (Tensors)}
+\label{sec:input}
+
+\noindent\textbf{Hook.} In 2-player rock-paper-scissors (RPS), a tie occurs with probability $1/3$. Does a tie become rarer with 3 players? Remarkably, it stays at \textbf{exactly $1/3$}---and with 4 players it jumps to \textbf{$13/27 \approx 48.1\%$}.
+
+\begin{proposition}[General $n$-player RPS tie probability]
+Let each of $n \ge 2$ players independently and uniformly choose a move in $\{0,1,2\}$ (representing Rock, Scissors, Paper). An outcome is a \emph{tie} if either all players choose the same move or all three moves appear. Then the number of tie outcomes $T(n)$ and the tie probability $P_{\mathrm{tie}}(n)$ satisfy
+\[
+  T(n) = 3^n - 3\cdot 2^n + 6, \qquad
+  P_{\mathrm{tie}}(n) = 1 - 3\!\left(\frac{2}{3}\right)^n + 6\!\left(\frac{1}{3}\right)^n \xrightarrow{n\to\infty} 1.
+\]
+\end{proposition}
+\begin{proof}
+There are $3^n$ equally likely outcomes. An outcome fails to be a tie if and only if \emph{exactly two} distinct moves appear. There are $\binom{3}{2} = 3$ choices for the two moves; for each choice, there are $2^n$ assignments of those two moves to the $n$ players, excluding the $2$ constant assignments where only one move appears. Hence the number of non-tie outcomes is $3(2^n - 2)$, giving $T(n) = 3^n - 3\cdot 2^n + 6$. Dividing by $3^n$ yields $P_{\mathrm{tie}}(n)$.
+\end{proof}
+
+Evaluating this formula gives $P_{\mathrm{tie}}(2) = 3/9 = 1/3$, $P_{\mathrm{tie}}(3) = 9/27 = 1/3$, $P_{\mathrm{tie}}(4) = 39/81 = 13/27 \approx 48.15\%$, and $P_{\mathrm{tie}}(5) = 153/243 = 17/27 \approx 62.96\%$.
+
+\begin{proposition}[Modular characterization for $n=3$]
+With $0=\mathrm{R}$, $1=\mathrm{S}$, $2=\mathrm{P}$, a triple $(i,j,k) \in \{0,1,2\}^3$ is a 3-player RPS tie if and only if $i + j + k \equiv 0 \pmod{3}$.
+\end{proposition}
+\begin{proof}
+If $i=j=k$, then $i+j+k = 3i \equiv 0 \pmod{3}$ ($3$ triples). If $\{i,j,k\}=\{0,1,2\}$, then $i+j+k = 0+1+2 = 3 \equiv 0 \pmod{3}$ ($6$ triples). Conversely, any non-tie has two copies of one move $a$ and one copy of $b \ne a$, so $2a + b \equiv b - a \not\equiv 0 \pmod{3}$.
+\end{proof}
+
+Define the \emph{3-player tie tensor} $T_{\mathrm{tie},3} \in \C^3 \otimes \C^3 \otimes \C^3$ by assigning entry $1$ if $i+j+k\equiv 0\pmod 3$ and $0$ otherwise. Slicing by player~$C$'s move $k \in \{0,1,2\}$ produces three $3\times 3$ permutation matrices (Figure~\ref{fig:rps-slices}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.85, font=\small]
+  % Helper macro for each 3x3 slice
+  \foreach \k/\xoff/\clbl in {0/0/{$C=0\ (\mathrm{R})$}, 1/4.3/{$C=1\ (\mathrm{S})$}, 2/8.6/{$C=2\ (\mathrm{P})$}} {
+    \node[font=\bfseries\small, color=ink] at (\xoff+1.2, 2.75) {\clbl};
+    \foreach \idx/\hl in {0/R,1/S,2/P} {
+      \node[color=muted,font=\scriptsize] at (\xoff+0.4+\idx*0.8, 2.25) {\hl};
+      \ifnum\k=0
+        \node[color=muted,font=\scriptsize] at (\xoff-0.25, 1.7-\idx*0.72) {\hl};
+      \fi
+    }
+    % Matrix brackets
+    \draw[thick, color=ink] (\xoff+0.1, 2.02) -- (\xoff-0.02, 2.02) -- (\xoff-0.02, -0.02) -- (\xoff+0.1, -0.02);
+    \draw[thick, color=ink] (\xoff+2.3, 2.02) -- (\xoff+2.42, 2.02) -- (\xoff+2.42, -0.02) -- (\xoff+2.3, -0.02);
+  }
+  % Slice C=0: (0,0)=1 black, (1,2)=1 red, (2,1)=1 red
+  \foreach \i/\j/\t in {0/0/b,0/1/z,0/2/z,1/0/z,1/1/z,1/2/r,2/0/z,2/1/r,2/2/z} {
+    \pgfmathsetmacro{\px}{0.4+\j*0.8}
+    \pgfmathsetmacro{\py}{1.7-\i*0.72}
+    \ifx\t\atgB \draw[thick,ink] (\px,\py) circle (0.24); \node[ink,font=\bfseries] at (\px,\py) {1}; \fi
+    \ifx\t\atgR \draw[thick,accent] (\px,\py) circle (0.24); \node[accent,font=\bfseries] at (\px,\py) {1}; \fi
+    \ifx\t\atgZ \node[gray!65] at (\px,\py) {0}; \fi
+  }
+  % Slice C=1: (0,2)=1 red, (1,1)=1 black, (2,0)=1 red
+  \foreach \i/\j/\t in {0/0/z,0/1/z,0/2/r,1/0/z,1/1/b,1/2/z,2/0/r,2/1/z,2/2/z} {
+    \pgfmathsetmacro{\px}{4.3+0.4+\j*0.8}
+    \pgfmathsetmacro{\py}{1.7-\i*0.72}
+    \ifx\t\atgB \draw[thick,ink] (\px,\py) circle (0.24); \node[ink,font=\bfseries] at (\px,\py) {1}; \fi
+    \ifx\t\atgR \draw[thick,accent] (\px,\py) circle (0.24); \node[accent,font=\bfseries] at (\px,\py) {1}; \fi
+    \ifx\t\atgZ \node[gray!65] at (\px,\py) {0}; \fi
+  }
+  % Slice C=2: (0,1)=1 red, (1,0)=1 red, (2,2)=1 black
+  \foreach \i/\j/\t in {0/0/z,0/1/r,0/2/z,1/0/r,1/1/z,1/2/z,2/0/z,2/1/z,2/2/b} {
+    \pgfmathsetmacro{\px}{8.6+0.4+\j*0.8}
+    \pgfmathsetmacro{\py}{1.7-\i*0.72}
+    \ifx\t\atgB \draw[thick,ink] (\px,\py) circle (0.24); \node[ink,font=\bfseries] at (\px,\py) {1}; \fi
+    \ifx\t\atgR \draw[thick,accent] (\px,\py) circle (0.24); \node[accent,font=\bfseries] at (\px,\py) {1}; \fi
+    \ifx\t\atgZ \node[gray!65] at (\px,\py) {0}; \fi
+  }
+  \draw[thick,ink] (0.0,-0.65) circle (0.14); \node[right,font=\footnotesize] at (0.2,-0.65) {all same: $i=j=k$ (3 entries)};
+  \draw[thick,accent] (5.9,-0.65) circle (0.14); \node[right,font=\footnotesize,accent] at (6.1,-0.65) {all different: $\{i,j,k\}=\{0,1,2\}$ (6 entries)};
+\end{tikzpicture}
+\caption{The 3-player RPS tie tensor $T_{\mathrm{tie},3}$ sliced by player~$C$'s move. Every slice is a $3\times 3$ permutation matrix.}
+\label{fig:rps-slices}
+\end{figure}
+
+\begin{bridgebox}{How this connects to ATG (\texttt{main.tex}, L167--173)}
+Two players give an ordinary table (a matrix). Adding player~$C$ creates a third axis---a 3-way table (\emph{order-3 tensor}). In ATG, a finite nonempty set $S \subset \R^2$ holds one finite-dimensional vector space (with a specified basis) at each point $x \in S$. Everyday constraints like ``three players tie'' naturally become tensors on $S=\{A,B,C\}$.
+\end{bridgebox}
+
+% ============================================================
+\section{Information vs.\ Cuts: Matrix Rank and Bipartitions}
+\label{sec:rank}
+
+\noindent\textbf{Hook.} Double the number of valid card combinations, and the rank drops in half. Worse: take one fixed 4-entry tensor, flip how you split its four indices into two groups, and the matrix rank leaps from \textbf{$1$ to $4$}.
+
+\begin{example}[Red-blue cards: doubling outcomes halves rank]
+Players $A,B,C$ each show a Red ($0$) or Blue ($1$) card. Arrange the allowed triples as a $2 \times 4$ matrix $M$ with rows indexed by $C \in \{0,1\}$ and columns indexed by $(A,B) \in \{00,01,10,11\}$, putting $1$ for allowed triples and $0$ otherwise:
+\[
+  M_{\text{all-same}} = \begin{pmatrix} 1 & 0 & 0 & 0 \\ 0 & 0 & 0 & 1 \end{pmatrix} \;(\rank = 2),
+  \qquad
+  M_{C\text{-free}} = \begin{pmatrix} 1 & 0 & 0 & 1 \\ 1 & 0 & 0 & 1 \end{pmatrix} \;(\rank = 1).
+\]
+Allowing $C$ to play freely doubles the valid entries from $2$ to $4$, yet makes both rows identical: observing $C$'s card no longer conveys any information about $(A,B)$.
+\end{example}
+
+\begin{proposition}[Flattening rank depends on the bipartition]
+Consider the order-4 tensor $T = D_{\{A,B\}}(2) \otimes D_{\{C,D\}}(2) = \sum_{i,j \in \{0,1\}} e_i \otimes e_i \otimes e_j \otimes e_j$ on $\{A,B,C,D\}$ (whose only four nonzero entries are $0000, 0011, 1100, 1111$). Then:
+\[
+  \rank(M_{AB \mid CD}) = 1, \qquad \rank(M_{AC \mid BD}) = 4.
+\]
+\end{proposition}
+\begin{proof}
+Under the bipartition $AB \mid CD$, entry $((a,b),(c,d))$ is $1$ iff $a=b$ and $c=d$. Thus $M_{AB \mid CD}$ has nonzero entries only on the $2\times 2$ submatrix indexed by $\{00,11\} \times \{00,11\}$, where every entry is $1$; hence $\rank(M_{AB \mid CD}) = 1$. Under the bipartition $AC \mid BD$, entry $((a,c),(b,d))$ is $1$ iff $(a,c) = (b,d)$, so $M_{AC \mid BD} = I_4$ (the $4\times 4$ identity matrix), which has $\rank(M_{AC \mid BD}) = 4$.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.95, font=\small]
+  \coordinate (A) at (0,1.6);
+  \coordinate (B) at (2.8,1.6);
+  \coordinate (C) at (0,0);
+  \coordinate (D) at (2.8,0);
+  \draw[dashed, thick, muted] (-0.7,0.8) -- (3.8,0.8) node[right,font=\footnotesize,ink]{$AB \mid CD$: $\rank = 1$};
+  \draw[dashed, thick, accent] (1.4,-0.6) -- (1.4,2.2) node[above,font=\footnotesize,accent]{$AC \mid BD$: $\rank = 4$};
+  \draw[very thick, ink] (A) -- node[above=2pt,font=\footnotesize,fill=white,inner sep=1.5pt]{shared $i \in \{0,1\}$} (B);
+  \draw[very thick, ink] (C) -- node[below=2pt,font=\footnotesize,fill=white,inner sep=1.5pt]{shared $j \in \{0,1\}$} (D);
+  \foreach \p/\l in {A/A,B/B,C/C,D/D} {
+    \fill[ink] (\p) circle (2.8pt);
+  }
+  \node[left=4pt] at (A) {$A$}; \node[right=4pt] at (B) {$B$};
+  \node[left=4pt] at (C) {$C$}; \node[right=4pt] at (D) {$D$};
+\end{tikzpicture}
+\caption{Two bipartitions of the same tensor $D_{\{A,B\}}(2) \otimes D_{\{C,D\}}(2)$. Cutting parallel to the shared indices crosses zero wires ($\rank=1$); cutting across both crosses two bits ($\log_2 4 = 2$, $\rank=4$).}
+\label{fig:cuts}
+\end{figure}
+
+\begin{bridgebox}{How this connects to ATG (\texttt{main.tex}, L190--192)}
+A flattening's rank measures the minimum number of independent states crossing that specific cut. For a two-point shared index $D_I(d)$ with points at distance~$1$, it is the $d\times d$ identity matrix and its ATG weight is simply $w(D_I(d)) = \log_2 d$---the binary logarithm of its rank. Conversely, Figure~\ref{fig:cuts} warns us \textbf{never to call a single flattening's rank the general tensor rank}.
+\end{bridgebox}
+
+% ============================================================
+\section{Adding Location: Why Geometry Enters the Picture}
+\label{sec:geometry}
+
+\noindent\textbf{Hook.} Four friends sit at the corners of a unit square in two consulting pairs. Swap with the \textbf{farthest} diagonal corner: cost unchanged. Swap with the seat \textbf{directly in front of you}: cost surges by \textbf{$+41.4\%$}.
+
+\begin{proposition}[Seating swap on the unit square]
+Let four seats lie at the corners $(0,0)$, $(1,0)$, $(0,1)$, $(1,1)$ of a unit square, and let pairs $\{A,B\}$ and $\{C,D\}$ each share one independent binary variable ($d=2$, one bit). Define the placement weight as $W = \operatorname{dist}(A,B) + \operatorname{dist}(C,D)$.
+\begin{enumerate}[nosep]
+  \item Initially $A=(0,1), B=(1,1), D=(0,0), C=(1,0)$ gives $W = 1 + 1 = 2$.
+  \item Swapping $C \leftrightarrow A$ (diagonal) keeps $W = 1 + 1 = 2$.
+  \item Swapping $C \leftrightarrow B$ (adjacent) yields $W = \sqrt{2} + \sqrt{2} = 2\sqrt{2} \approx 2.828$ ($+41.4\%$).
+  \item Across all $4! = 24$ equally likely seatings, $\Pr(W > 2) = 8/24 = 1/3$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Items (1)--(3) follow directly from Euclidean distances on the unit square. For (4), once $A$ occupies any corner, $B$ has $3$ remaining choices: $2$ adjacent corners (distance $1$, forcing $\{C,D\}$ onto the opposite edge of length $1$, so $W=2$) and $1$ diagonal corner (distance $\sqrt{2}$, forcing $\{C,D\}$ onto the other diagonal, so $W=2\sqrt{2}>2$). Hence $\Pr(W>2) = 1/3$, i.e., $8$ of $24$ permutations.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.85, font=\small]
+  % Initial
+  \begin{scope}[xshift=0cm]
+    \draw[dotted, gray] (0,0) rectangle (1.6,1.6);
+    \draw[very thick, ink] (0,1.6) -- (1.6,1.6);
+    \draw[very thick, ink] (0,0) -- (1.6,0);
+    \fill[ink] (0,1.6) circle (2.6pt) node[above left]{$A$};
+    \fill[ink] (1.6,1.6) circle (2.6pt) node[above right]{$B$};
+    \fill[ink] (0,0) circle (2.6pt) node[below left]{$D$};
+    \draw[thick, accent, fill=white] (1.6,0) circle (6pt) node[accent,font=\scriptsize\bfseries]{$C$};
+    \node[below=10pt,font=\footnotesize] at (0.8,-0.15) {Initial: $1+1=2$};
+  \end{scope}
+  % Swap C <-> B
+  \begin{scope}[xshift=4.3cm]
+    \draw[dotted, gray] (0,0) rectangle (1.6,1.6);
+    \draw[very thick, accent] (0,1.6) -- (1.6,0);
+    \draw[very thick, accent] (0,0) -- (1.6,1.6);
+    \fill[ink] (0,1.6) circle (2.6pt) node[above left]{$A$};
+    \fill[ink] (1.6,0) circle (2.6pt) node[below right]{$B$};
+    \fill[ink] (0,0) circle (2.6pt) node[below left]{$D$};
+    \draw[thick, accent, fill=white] (1.6,1.6) circle (6pt) node[accent,font=\scriptsize\bfseries]{$C$};
+    \node[below=10pt,font=\footnotesize,accent] at (0.8,-0.15) {$C\leftrightarrow B$: $2\sqrt{2}\approx 2.83$};
+  \end{scope}
+  % Swap C <-> A
+  \begin{scope}[xshift=8.6cm]
+    \draw[dotted, gray] (0,0) rectangle (1.6,1.6);
+    \draw[very thick, ink] (0,1.6) -- (0,0);
+    \draw[very thick, ink] (1.6,1.6) -- (1.6,0);
+    \fill[ink] (1.6,0) circle (2.6pt) node[below right]{$A$};
+    \fill[ink] (1.6,1.6) circle (2.6pt) node[above right]{$B$};
+    \fill[ink] (0,0) circle (2.6pt) node[below left]{$D$};
+    \draw[thick, accent, fill=white] (0,1.6) circle (6pt) node[accent,font=\scriptsize\bfseries]{$C$};
+    \node[below=10pt,font=\footnotesize] at (0.8,-0.15) {$C\leftrightarrow A$: $1+1=2$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Three seatings with the exact same 4-outcome table ($\circ\circ, \circ\times, \times\circ, \times\times$). Only the placement map distinguishes $W=2$ from $W=2\sqrt{2}$.}
+\label{fig:seating}
+\end{figure}
+
+\begin{bridgebox}{How this connects to ATG (\texttt{main.tex}, L179--188)}
+In physics, a tensor is normally imagined at a single spacetime point. Here, inspecting the 4-entry outcome table alone cannot detect the $+41.4\%$ jump---you need a \emph{placement map} in $\R^2$. ATG calls a 2-point shared index a \emph{wire} and weights it by distance times $\log_2 d$. That is why \emph{Geometry} enters the name.
+\end{bridgebox}
+
+% ============================================================
+\section{Three or More Points: Convex-Hull Half-Perimeters}
+\label{sec:hull}
+
+\noindent\textbf{Hook.} Two rectangles have the exact same area~$9$, yet one carries weight~\textbf{$6$} and the other carries weight~\textbf{$10$}. And placing a fourth point strictly inside a triangle adds \textbf{zero} to this term.
+
+\begin{definition}[Shared-index diagonal and weighted wire length, \texttt{main.tex} L175--184]
+Let $S \subset \R^2$ be a nonempty finite set of points. For $\varnothing \ne I \subseteq S$, let $\Delta(I)$ be half the perimeter of $\conv(I)$ (the segment length if $|I|=2$, and $0$ if $|I|=1$). For an integer $d \ge 1$, define the diagonal tensor
+\[
+  D_I(d) = \sum_{j=1}^d \bigotimes_{x \in I} e_j
+\]
+(with unit factors $\C$ at points outside $I$). For a tensor product of independent shared indices $Y = \bigotimes_\nu D_{I_\nu}(d_\nu)$, define its \emph{weighted wire length} by
+\[
+  w(Y) = \sum_\nu \Delta(I_\nu)\,\log_2 d_\nu.
+\]
+\end{definition}
+
+\begin{proposition}[Rectangle aspect ratio and interior-point invariance]
+\begin{enumerate}[nosep]
+  \item For an $a \times b$ rectangle of fixed area $A = ab$ sharing one bit ($d=2$) across all four corners, $w = \Delta = a + b \ge 2\sqrt{A}$, with equality if and only if $a=b$. In particular, $3\times 3$ gives $w = 6$ while $1\times 9$ gives $w = 10$ ($+66.7\%$).
+  \item If $D \in \conv(I)$, then $\conv(I \cup \{D\}) = \conv(I)$, so adding $D$ to the shared index leaves $\Delta(I)\log_2 d$ unchanged. For the $(3,4,5)$ right triangle with $d=4$ ($\log_2 4 = 2$), $w = \frac{3+4+5}{2}\cdot 2 = 12$ both for $\{A,B,C\}$ and for $\{A,B,C,D\}$ with $D$ strictly inside.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(1) By AM--GM, $\Delta = \frac{2a+2b}{2} = a+b \ge 2\sqrt{ab} = 2\sqrt{A}$, with equality iff $a=b$. Substituting $(3,3)$ and $(1,9)$ gives $6$ and $10$. (2) Because $\conv(I)$ is the smallest convex set containing $I$, any $D \in \conv(I)$ leaves the hull and its perimeter unchanged.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.62, font=\small]
+  % Left: 3x3 vs 1x9
+  \draw[thick, ink] (0,0.4) rectangle (2.1,2.5);
+  \node[above] at (1.05,2.5) {$3$}; \node[left] at (0,1.45) {$3$};
+  \foreach \x in {0,2.1} \foreach \y in {0.4,2.5} \fill[ink] (\x,\y) circle (3pt);
+  \node[right,font=\footnotesize] at (2.5,1.45) {$\Delta = 6$};
+
+  \draw[thick, accent] (0,-1.0) rectangle (6.3,-0.3);
+  \node[above] at (3.15,-0.3) {$9$}; \node[left] at (0,-0.65) {$1$};
+  \foreach \x in {0,6.3} \foreach \y in {-1.0,-0.3} \fill[accent] (\x,\y) circle (3pt);
+  \node[right,font=\footnotesize,accent] at (6.7,-0.65) {$\Delta = 10$};
+
+  % Right: 3-4-5 triangle + interior D
+  \begin{scope}[xshift=10.8cm, yshift=-0.7cm]
+    \coordinate (B) at (0,0); \coordinate (C) at (4,0); \coordinate (A) at (0,3); \coordinate (D) at (1.0,1.0);
+    \draw[thick, ink] (A) -- (B) -- (C) -- cycle;
+    \draw[thin, ink] (0,0.32) -- (0.32,0.32) -- (0.32,0);
+    \foreach \p/\l/\pos in {A/A/above, B/B/below left, C/C/below right, D/D/above right} {
+      \fill[ink] (\p) circle (3pt) node[\pos]{$\l$};
+    }
+    \node[left] at (0,1.5) {$3$}; \node[below] at (2,0) {$4$}; \node[above right] at (2,1.5) {$5$};
+    \node[font=\footnotesize, ink] at (2.1,-1.05) {$\Delta = 6,\; d=4 \implies w = 12$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Left: two area-$9$ rectangles sharing one bit yield $\Delta = 6$ vs.\ $\Delta = 10$. Right: adding interior point $D=(1,1)$ to the $(3,4,5)$ triangle does not stretch the rubber band ($\conv$).}
+\label{fig:hull}
+\end{figure}
+
+\begin{remark}[Lower-bound term vs.\ actual wiring length]
+In every example above, $w(Y)$ is \emph{not} asserted to be the shortest physical wiring length for implementing a tensor. It is the weighted-wire quantity appearing in ATG's asymptotic lower bound (Section~\ref{sec:dft}).
+\end{remark}
+
+% ============================================================
+\section{Closing the Loop: Local Complex DFT and Dual Errors}
+\label{sec:dft}
+
+\noindent\textbf{Hook.} In Section~\ref{sec:input}, $T_{\mathrm{tie},3}$ had $6$ nonzero entries sitting \emph{outside} the main diagonal $i=j=k$. Do those $6$ entries force a strictly larger ATG cost?
+
+\begin{proposition}[Complex equivalence of $T_{\mathrm{tie},3}$ and $D_{\{A,B,C\}}(3)$]
+Over $\C$, the 3-player RPS tie tensor $T_{\mathrm{tie},3}$ is isomorphic via separate invertible local linear maps at $A,B,C$ to $D_{\{A,B,C\}}(3)$. In particular, its complex tensor rank is $\rank_{\C}(T_{\mathrm{tie},3}) = 3$.
+\end{proposition}
+\begin{proof}
+Let $\omega = e^{2\pi i/3}$ and set $v_r = (1, \omega^r, \omega^{2r})^\top \in \C^3$ for $r \in \{0,1,2\}$. For any $(a,b,c) \in \{0,1,2\}^3$, the $(a,b,c)$-entry of $\frac{1}{3}\sum_{r=0}^2 v_r \otimes v_r \otimes v_r$ is
+\[
+  \frac{1}{3}\sum_{r=0}^2 \omega^{r(a+b+c)} =
+  \begin{cases}
+    1 & \text{if } a+b+c \equiv 0 \pmod{3}, \\
+    0 & \text{otherwise,}
+  \end{cases}
+\]
+which equals $T_{\mathrm{tie},3}$. The matrix $F_3 = (v_0, v_1, v_2)$ is the invertible $3\times 3$ discrete Fourier matrix ($F_3^{-1} = \frac{1}{3}\overline{F_3}$). Applying $F_3^{-1}$ at $B,C$ and $3F_3^{-1} = \overline{F_3}$ at $A$ maps $T_{\mathrm{tie},3}$ exactly to $D_{\{A,B,C\}}(3)$. This gives $\rank_\C(T_{\mathrm{tie},3}) \le 3$; the matching lower bound $\ge 3$ follows because any $3\times 3$ slice is a permutation matrix of rank $3$.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.82, font=\small]
+  \draw[rounded corners=3pt, thick, gray!60, fill=paperbg] (0,0) rectangle (6.6,2.8);
+  \node[font=\bfseries\small, ink] at (3.3,2.35) {Standard $\{R,S,P\}$ basis};
+  \node[font=\footnotesize] at (3.3,1.62) {$T_{\mathrm{tie},3} = \sum_{i=0}^2 e_i^{\otimes 3}$};
+  \node[font=\footnotesize] at (3.3,1.06) {$+\;\sum_{\{i,j,k\}=\{0,1,2\}} e_i\!\otimes\! e_j\!\otimes\! e_k$};
+  \node[font=\scriptsize, muted] at (1.75,0.42) {(3 diagonal)};
+  \node[font=\scriptsize, accent] at (4.75,0.42) {(6 off-diagonal)};
+
+  \draw[-{Stealth[length=6pt]}, very thick, ink] (6.9,1.40) -- (8.3,1.40)
+    node[midway,above=2pt,font=\footnotesize\bfseries]{$\mathrm{DFT}_3$}
+    node[midway,below=2pt,font=\scriptsize,muted]{$\omega = e^{2\pi i/3}$};
+
+  \draw[rounded corners=3pt, thick, ink, fill=paperbg] (8.6,0) rectangle (15.2,2.8);
+  \node[font=\bfseries\small, ink] at (11.9,2.35) {Fourier basis over $\C$};
+  \node[font=\footnotesize] at (11.9,1.58) {$T_{\mathrm{tie},3} = \frac{1}{3}\sum_{r=0}^2 v_r^{\otimes 3} \cong D_{\{A,B,C\}}(3)$};
+  \node[font=\scriptsize, muted] at (11.9,0.92) {unit equilateral triangle (side $1$)};
+  \node[font=\scriptsize, muted] at (11.9,0.42) {$\Delta = \frac{3}{2},\quad w = \frac{3}{2}\log_2 3 \approx 2.38$};
+\end{tikzpicture}
+\caption{Local invertible linear maps over $\C$ (permitted \emph{tensor restrictions} in ATG) collapse all $9$ tie entries back into $3$ shared-index terms.}
+\label{fig:dft}
+\end{figure}
+
+\begin{bridgebox}{Core planar assertion of ATG (\texttt{main.tex}, L195--204, un-peer-reviewed preprint)}
+A \emph{tensor restriction} applies a separate linear map at each point of $S$ (\texttt{main.tex} L169--173). Fix $Y = \bigotimes_\nu D_{I_\nu}(d_\nu)$ and write
+\[
+  Y^{\otimes n} = Z_n + G_n + L_n,
+\]
+where $Z_n$ is a sum of $2^{o(n)}$ tensor restrictions of products of wires on $S$. OpenAI's preprint states that if (i) $Z_n$ has entries in $2^{-b_n}\Z$ ($b_n \ge 0$), (ii) $G_n$ has entries in $2^{q_n}\Z$ ($q_n \ge 1$) with $b_n/q_n \to 0$, and (iii) $\|L_n\|_F / \|Y\|_F^n \to 0$, then some summand has weighted wire length at least $n\,w(Y) - o(n)$.
+\end{bridgebox}
+
+% ============================================================
+\section{Verification Status, Open Questions, and Exercises}
+\label{sec:status}
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.42\linewidth}>{\raggedright\arraybackslash}p{0.52\linewidth}@{}}
+\toprule
+\textbf{Item} & \textbf{Status \& Scope} \\
+\midrule
+RPS $T(n)$, mod-$3$ rule, ranks ($2\to 1$, $1\to 4$), seating ($2\to 2\sqrt{2}$), convex hull, complex DFT isomorphism & \textbf{Proved in full here} and double-checked by brute-force Python scripts. \\
+\addlinespace[2pt]
+ATG two-simultaneous-errors lower bound (\texttt{main.tex} L195--204) & \textbf{Claim cited from preprint} (\href{https://github.com/openai/math/blob/2c4c41bc28c6b9ea621a8ca587988cfff55c269c/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex}{commit \texttt{2c4c41bc}}, internal date Dec~9,~2026). \textbf{Not peer-reviewed.} \\
+\addlinespace[2pt]
+Matrix multiplication exponent $\omega = 9/4$ \emph{upper} bound & Independent human exposition available at \href{https://arxiv.org/abs/2611.09716}{\texttt{arXiv:2611.09716}} (does not cover the lower bound or all of ATG). \\
+\addlinespace[2pt]
+\textbf{Open / not verified in this note} & (1) Real-only tensor rank of $T_{\mathrm{tie},3}$; (2) gap between $w(Y)$ and actual shortest wiring; (3) full proofs of ATG's stability theorem and downstream number-theory applications. \\
+\bottomrule
+\end{tabular}
+\caption{Strict separation between self-contained verified results and cited preprint claims.}
+\end{table}
+
+\begin{exercise} Compute $T(5)$ and $P_{\mathrm{tie}}(5)$ for 5-player RPS. \end{exercise}
+\begin{exercise} Compare $\Delta$ for a $4\times 4$ square and a $2\times 8$ rectangle of area $16$ sharing one bit ($d=2$) at all four corners. \end{exercise}
+\begin{exercise} Place the red-blue cards (Section~\ref{sec:rank}) on the $(3,4,5)$ triangle. As vertex $C$ moves arbitrarily far away from segment $AB$, how do the shared-index weights change under (a) ``all same color'' and (b) ``$C$ is free''? \end{exercise}
+
+\paragraph{Solutions.}
+\textbf{1.} $T(5) = 3^5 - 3\cdot 2^5 + 6 = 243 - 96 + 6 = 153$, so $P_{\mathrm{tie}}(5) = 153/243 = 17/27 \approx 62.96\%$.
+\textbf{2.} $4\times 4$: $\Delta = 4+4 = 8$. $2\times 8$: $\Delta = 2+8 = 10$ ($+25\%$).
+\textbf{3.} Under (a), all three points share the color, so $\Delta(A,B,C) = \frac{1}{2}(|AB|+|BC|+|CA|) \to \infty$. Under (b), only $A$ and $B$ share a color while $C$'s color is local ($|I|=1$, $\Delta=0$), so the weight remains $|AB| = 3$ regardless of how far $C$ moves.
+
+\vspace{1.5mm}
+\noindent\footnotesize\color{muted}
+Source reference: OpenAI, \emph{Arithmetic tensor geometry}, \href{https://github.com/openai/math/blob/2c4c41bc28c6b9ea621a8ca587988cfff55c269c/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex}{commit \texttt{2c4c41bc}}, lines 167--204 and 218--225. Red-blue card inspiration: \texttt{@wakara\_nagomi} \& \texttt{@TomiyaAkio}. Tensor-input question: \texttt{@zsxg4}.
+\end{document}
